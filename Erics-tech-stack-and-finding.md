@@ -2,6 +2,40 @@
 
 Doorlopend beslis- en bewijsrecord voor dit project. Nieuwste bovenaan. Oudere items worden nooit vervangen of verwijderd.
 
+## 2026-12-17 — fase 2 afgerond: adviezen A1–A8 besloten
+
+Eric heeft alle adviezen uit `docs/03-ontwerponderzoek-advies.md` overgenomen (v1.0):
+
+| # | Besluit |
+|---|---|
+| A1 | Nep-betaalprovider als aparte container: ondertekend dun event, status ophalen, scenariomodus |
+| A2 | Stripe als eerste echte adapter (fase 6); Mollie optioneel als tweede |
+| A3 | Static Web Apps (frontend); Container Apps (API, nep-provider, opruimjob); PostgreSQL Flexible Server B1MS |
+| A4 | GitHub Container Registry als gratis blijkt, anders ACR Basic; definitief in fase 5 |
+| A5 | Key Vault met managed identity; Log Analytics + Application Insights |
+| A6 | **Terraform** met remote state in Azure Storage (Bicep afgewezen: Azure-only; trade-off: extra complexiteit van state) |
+| A7 | GitHub Actions met OIDC; geen Azure-geheimen in GitHub |
+| A8 | Budgetalarm EUR 5; PostgreSQL-opslag vast op 32 GB; `minReplicas = 0`; afbreken bij lang niet-gebruik |
+
+Meetmethode per besluit volgt in technisch ontwerp en testplan (fase 3). Bewijsstatus: besloten op basis van documentatie (PLANNED); niets gebouwd, geen account of resource, geen kosten. Open tot fase 5/6: prijzen in de calculator, GHCR-limieten, startmoment 12 maanden, Stripe-sandbox zonder bedrijfsverificatie.
+
+## 2026-12-17 — fase 2: ontwerponderzoek & advies (concept)
+
+**Context:** `docs/03-ontwerponderzoek-advies.md`. Deskresearch in officiële documentatie op 17 december 2026; geen account, resource of testbetaling. Bewijsstatus: documentatie, geen praktijkbewijs.
+
+**Bevindingen:**
+
+- Webhookmodellen: Stripe stuurt volledige, ondertekende events (controle op ruwe body; volgorde niet gegarandeerd); Mollie klassiek stuurt alleen een ID en de ontvanger haalt de status op. Eén patroon dekt beide: melding → actuele status ophalen → alleen-vooruit verwerken.
+- Testen zonder bedrijfsverificatie: bij Stripe (sandboxes) en Mollie (testmodus) waarschijnlijk mogelijk, maar niet expliciet bevestigd voor een Nederlands account zonder KvK. Te bevestigen in fase 6.
+- Azure: PostgreSQL Flexible B1MS 12 maanden gratis (750 uur, 32 GB); `btree_gist` ondersteund maar moet in `azure.extensions` worden toegestaan. Container Apps: maandelijks gratis tegoed (180.000 vCPU-s, 360.000 GiB-s, 2 mln requests). Static Web Apps Free: 100 GB bandbreedte. Log Analytics: eerste 5 GB/maand gratis. ACR Basic ≈ USD 0,167/dag. USD 200 tegoed geldig 30 dagen.
+- Kostenvallen: PostgreSQL-opslag groeit automatisch en telt ingericht volume; gestopte server start na 7 dagen vanzelf; na 12 maanden betaald tarief (bedrag niet bevestigd).
+- IaC: Bicep zonder state, alleen Azure; Terraform met state, multi-cloud.
+- CI/CD: GitHub Actions met OIDC; geen Azure-geheimen in GitHub; nieuw subject-claimformaat voor repositories na 15 juli 2026.
+
+**Adviezen (nog geen besluit):** A1 nep-provider als aparte container met ondertekend dun event en scenariomodus; A2 Stripe als eerste echte adapter, Mollie optioneel; A3 Static Web Apps + Container Apps + PostgreSQL B1MS; A4 GHCR of ACR; A5 Key Vault + Log Analytics/Application Insights; A6 Terraform met remote state (alternatief Bicep); A7 GitHub Actions met OIDC; A8 budgetalarm EUR 5, opslag vast op 32 GB, `minReplicas = 0`.
+
+**Verwachte kosten:** EUR 0–5 per maand in het eerste jaar binnen de limieten; niet bevestigd in de prijscalculator. Te controleren vóór fase 5: werkelijke prijzen (PostgreSQL na 12 maanden, Container Apps Job), GHCR-limieten, startmoment van de 12 maanden.
+
 ## 2026-12-17 — fase 1 afgerond: technische analyse goedgekeurd; CR1
 
 Eric heeft de technische analyse goedgekeurd (v1.0) en de voorstellen V1–V5 overgenomen:
