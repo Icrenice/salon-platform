@@ -2,6 +2,41 @@
 
 Doorlopend beslis- en bewijsrecord voor dit project. Nieuwste bovenaan. Oudere items worden nooit vervangen of verwijderd.
 
+## 2026-12-18 — besluit: backend blijft Python (geen overstap naar Node)
+
+**Context:** na PB-02 overwoog Eric over te stappen naar Node/TypeScript, omdat hij daar meer ervaring mee heeft.
+
+**Besluit (Eric):** de backend blijft Python. Python 3.14 is geaccepteerd (afwijking A1 in document 06) en PB-02 is geaccepteerd.
+
+- Gekozen: Python, als bewust leerdoel. Alternatief: Node/TypeScript (sneller opleveren, één taal voor frontend en backend, Erics voorkeursstack).
+- Reden: de moeilijke onderdelen (constraint, idempotentie, webhooks, Azure, Terraform) hangen niet van de taal af; een tweede backendtaal maakt het profiel breder voor FDE-werk in de stack van de klant. Dat Python veel voorkomt in FDE-rollen is een inschatting, niet getoetst aan vacaturedata.
+- Nadeel: meer dingen tegelijk nieuw (Python, Azure, Terraform). Maatregel: bij elk item Python-concepten uitleggen naast hun Node/TypeScript-tegenhanger.
+- Moment: na PB-02 was overstappen nog goedkoop. Na PB-04 en PB-07 wordt het duur; dit besluit wordt daarom niet zonder change request heroverwogen.
+
+## 2026-12-18 — fase 4 gestart: PB-02 backend-skelet gebouwd
+
+**Context:** branch `feat/pb-02-backend-skelet` (vanaf `docs/fase-3-technisch-ontwerp`). Code in `backend/`; details in `docs/06-realisatiedocument.md`.
+
+**Gebouwd:** de lagen `api`, `application`, `domain` en `infrastructure`; `BookingPolicy` (alle regelgetallen uit technisch ontwerp §6 met verwijzing naar de BR's); de `Clock`-interface met `SystemClock` en `FixedClock`; een lege FastAPI-applicatie; architectuurtest UT-16.
+
+**Stack (exact gepind in `backend/pyproject.toml`):** Python 3.14.8, `fastapi==0.168.3`, `tzdata==2026.6`, `pytest==9.2.0`.
+
+**Beslisrecord — Python 3.14 in plaats van 3.12:**
+
+- Gekozen: 3.14.8, de enige geïnstalleerde en een actuele, stabiele versie. Alternatief: 3.12 naast 3.14 installeren, conform het ontwerp.
+- Voordeel: geen tweede Python-installatie; actuele versie. Nadeel: wijkt af van het goedgekeurde ontwerp en testplan.
+- Meting: installatie uit `pyproject.toml` in een lege omgeving en 29 tests geslaagd. Bewijsstatus: VERIFIED (lokaal). Docker (PB-03) en CI (PB-20) gebruiken dezelfde versie.
+
+**Bevindingen:**
+
+- Windows heeft geen ingebouwde tijdzonedatabase; zonder het pakket `tzdata` werkt `ZoneInfo("Europe/Amsterdam")` niet. Een test controleert zomer- en wintertijd (23-03-2027 → 09:00 UTC; 30-03-2027 → 08:00 UTC).
+- De importdetector van UT-16 miste eerst `from .. import api`; gevonden door de detector zelf te testen met voorbeelden. De negatieve controle (tijdelijk `import fastapi` in het domein) liet de test terecht falen.
+- Alleen directe afhankelijkheden zijn gepind; het besluit over een lock-bestand volgt bij PB-03/PB-20.
+
+**Afwijkingen:** A1–A4 in document 06 §5. Geen requirement of bedrijfsregel geraakt.
+
+Bewijsstatus: PB-02 VERIFIED (lokaal, 29 geslaagd); niet in CI; niet gecommit.
+
 ## 2026-12-18 — testplan v1.0 goedgekeurd; ontwerp en backlog v1.1 goedgekeurd
 
 Eric heeft het testplan (v1.0), technisch ontwerp v1.1 en product backlog v1.1 goedgekeurd, inclusief de extra ontwerpwijziging "de betalingsstatus volgt alleen de provider" (doc 04 §10). Daarmee zijn alle documenten vóór de realisatie compleet.

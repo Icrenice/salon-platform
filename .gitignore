@@ -13,6 +13,8 @@ __pycache__/
 venv/
 .pytest_cache/
 .coverage
+*.egg-info/
+test-results/
 
 # Node / frontend
 node_modules/

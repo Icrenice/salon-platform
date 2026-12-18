@@ -1,0 +1,28 @@
+# Backend of the Studio Noa booking platform.
+# All direct dependencies are pinned to an exact version (PB-02); update them deliberately.
+
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "studio-noa-backend"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi==0.168.3",
+    "tzdata==2026.6",  # timezone database; Windows has none built in (U4)
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
