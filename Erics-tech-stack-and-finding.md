@@ -2,6 +2,62 @@
 
 Doorlopend beslis- en bewijsrecord voor dit project. Nieuwste bovenaan. Oudere items worden nooit vervangen of verwijderd.
 
+## 2026-12-18 — fase 3 afgerond: technisch ontwerp en product backlog goedgekeurd
+
+Eric heeft fase 3 goedgekeurd. `docs/04-technisch-ontwerp.md` en `docs/05-product-backlog.md` staan nu op v1.0. De ontwerpkeuzes uit het concept-item hieronder zijn daarmee besloten, inclusief de bijgestelde stand over `btree_gist` (niet nodig voor één artiest; spike 01).
+
+Open punten voor latere fasen: de cookie-instellingen tussen Static Web Apps en Container Apps (fase 5) en de raadpleegdata in de bronnenlijst van document 04.
+
+Volgende: testplan (07), daarna fase 4 met PB-02 (backend-skelet) als eerste item.
+
+Bewijsstatus: documenten goedgekeurd; geen applicatiecode; nog niet gecommit.
+
+## 2026-12-18 — spike 01 uitgevoerd: exclusion constraint bevestigd
+
+**Context:** vervolg op het item hieronder (spike 01 was toen alleen een POGING). Docker Desktop draaide nu; uitgevoerd in een wegwerpcontainer `postgres:16` (PostgreSQL 16.15), alleen gebonden aan `127.0.0.1`, daarna gestopt en verwijderd. Alles in één transactie met `ROLLBACK`.
+
+**Resultaat:** PASS T1–T7, `KLAAR`, exit 0.
+
+| Hypothese | Uitkomst |
+|---|---|
+| H1 — één agenda heeft geen `btree_gist` nodig | Bevestigd (T7: extensie niet aanwezig, constraint werkt) |
+| H2 — alleen HELD/CONFIRMED tellen mee | Bevestigd (T2 geweigerd; T4 EXPIRED-overlap toegestaan) |
+| H3 — aansluitende blokken toegestaan | Bevestigd (T3) |
+| H4 — EXPIRED → CONFIRMED geweigerd op bezet slot | Bevestigd (T5); toegestaan op vrij slot (T6) |
+
+**Extra controle:** `EXCLUDE USING gist (artist_id WITH =, r WITH &&)` faalt zonder `btree_gist` (`data type integer has no default operator class for access method "gist"`) en werkt met de extensie.
+
+**Relatie met eerdere bevindingen:** werkt het item van fase 2 bij, dat stelde dat `btree_gist` in `azure.extensions` moest worden toegestaan. Voor release 1 (één artiest) is dat niet nodig; pas bij meerdere artiesten wel. Document 03 blijft ongewijzigd als historisch advies; document 04 §5 legt de nieuwe stand vast.
+
+**Niet aangetoond:** gedrag onder echte parallelle verbindingen (PB-07) en op Azure Flexible Server (fase 5).
+
+Bewijsstatus: VERIFIED (lokaal, uitvoer van het commando).
+
+## 2026-12-18 — fase 3: technisch ontwerp, product backlog en spike 01 (concept)
+
+**Context:** `docs/04-technisch-ontwerp.md`, `docs/05-product-backlog.md` (Engelstalig, volgens Erics documentatiemethode voor backlog-items), `spikes/01-exclusion-constraint.sql`. Het technisch ontwerp volgt het raamwerk van Erics methode: C4-model, lagen, datamodel, `Ontwerpkeuze:`-secties, traceability matrix.
+
+**Belangrijkste ontwerpkeuzes (concept):**
+
+- Gelaagd: `api` → `application` → `domain` (frameworkvrij) ← `infrastructure`. Tijd via een `Clock`-interface (OD3), zodat tijdgebonden regels testbaar zijn.
+- Exclusion constraint `appointment_no_overlap` op `tstzrange(starts_at, blocked_until, '[)')`, alleen voor HELD en CONFIRMED.
+- Webhook-inbox (`payment_event`, uniek `(provider, event_id)`, `processed_at`); status altijd ophalen bij de provider; HMAC-handtekening met tijdstempel (5 min).
+- Te late betaling op bezet slot: automatische terugbetaling met idempotentiesleutel (V1).
+- `Idempotency-Key` bij reserveren; onraadbaar `public_token` voor de statuspagina in plaats van klantaccounts.
+- Eén onderhoudsjob elke minuut (opruimen + afstemming met provider); migraties als aparte job vóór de nieuwe API-revisie.
+- Beheer: één account, Argon2-hash, ondertekend sessiecookie.
+- Afwijking van het referentieprototype: React Router voor de meerstaps-boekingsflow.
+
+**Nieuwe bevinding (hypothese H1):** voor één agenda is `btree_gist` waarschijnlijk niet nodig, omdat GiST range-overlap zelf ondersteunt. Als spike 01 dit bevestigt, hoeft de extensie niet in Azure te worden toegestaan. Dat vereenvoudigt document 03 §4.1. Bewijsstatus: PLANNED, niet uitgevoerd.
+
+**Spike 01 — POGING:** Docker Desktop draaide niet in de terminal van de agent (`dockerDesktopLinuxEngine` niet gevonden). Geen omweg gebruikt. Script en uitvoerinstructies staan in `spikes/README.md`; H1–H4 blijven ONGEVERIFIEERD tot Eric het script draait.
+
+**Backlog:** 30 items (24 Must, 3 Should, 3 Could); fase 4 = 19 items (lokale MVP inclusief CI); elke requirement R1–R12 gedekt.
+
+**Open risico:** sessiecookie tussen Static Web Apps en Container Apps (verschillende hosts); te onderzoeken in fase 5. Bronvermeldingen van externe documentatie in document 04 hebben nog een placeholder voor de raadpleegdatum.
+
+Bewijsstatus: documenten BUILT (concept); geen applicatiecode; geen commit.
+
 ## 2026-12-17 — fase 2 afgerond: adviezen A1–A8 besloten
 
 Eric heeft alle adviezen uit `docs/03-ontwerponderzoek-advies.md` overgenomen (v1.0):
