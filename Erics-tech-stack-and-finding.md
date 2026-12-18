@@ -2,6 +2,50 @@
 
 Doorlopend beslis- en bewijsrecord voor dit project. Nieuwste bovenaan. Oudere items worden nooit vervangen of verwijderd.
 
+## 2026-12-18 — testplan v1.0 goedgekeurd; ontwerp en backlog v1.1 goedgekeurd
+
+Eric heeft het testplan (v1.0), technisch ontwerp v1.1 en product backlog v1.1 goedgekeurd, inclusief de extra ontwerpwijziging "de betalingsstatus volgt alleen de provider" (doc 04 §10). Daarmee zijn alle documenten vóór de realisatie compleet.
+
+Volgende: fase 4 (lokale MVP), in de volgorde van backlog v1.1: PB-02, PB-03, PB-20, daarna PB-04. Document 06 (realisatie) wordt vanaf PB-02 bijgehouden.
+
+Bewijsstatus: documenten goedgekeurd; geen code; niet gecommit.
+
+## 2026-12-18 — review testplan verwerkt: testplan v0.2, ontwerp v1.1, backlog v1.1
+
+**Context:** eigen review van testplan v0.1 leverde 13 punten op; Eric gaf akkoord om alles te verwerken, inclusief twee besluiten.
+
+**Besluiten (akkoord Eric):**
+
+- PB-20 (CI) wordt direct na PB-03 gebouwd in plaats van als laatste van fase 4. Reden: het criterium "slaagt lokaal en in CI" was anders voor PB-02 t/m PB-19 niet haalbaar. Backlog v1.1.
+- Een blokkade werkt als een sluitingstijd: de afspraak mag de blokkade niet overlappen, de buffer wel. Verduidelijkt BR13 zonder de regel te wijzigen. Ontwerp v1.1 §7.
+
+**Extra gevonden tijdens het verwerken (ter review door Eric):** ontwerp v1.0 §10 liet de onderhoudstaak openstaande betalingen op EXPIRED zetten. Dat botste met U6 (alleen vooruit) en V1 (late betaling moet nog PAID kunnen worden). Opgelost volgens OD4: de betalingsstatus komt alleen van de provider. Ontwerp v1.1 §10; getest in IT-31.
+
+**Testplan v0.2:** 68 testgevallen (22 UT, 28 IT, 6 AT, 2 RT, 8 NF, 2 RV). Nieuw: servercontrole bij reserveren (IT-13), sessie verloopt (IT-14), `hold_expired` (IT-32), onbekende betaling na herstart van de provider (IT-33), eigen tests van de nep-provider (UT-17). UT-04/UT-05 kregen een eigen referentiemoment, omdat ze met dinsdag 09:00 altijd slaagden (tijden buiten werktijd).
+
+**Les:** een vast referentiemoment in tests kan een regel verbergen. Kies per tijdregel een moment waarop alleen díe regel het verschil maakt.
+
+Bewijsstatus: documenten bijgewerkt; geen code; niet gecommit.
+
+## 2026-12-18 — testplan (07) opgesteld (concept)
+
+**Context:** `docs/07-testplan.md` v0.1, op branch `docs/fase-3-technisch-ontwerp`.
+
+**Inhoud:** 63 testgevallen: 21 unit (16 domein, 5 frontend), 24 integratie (12 database en API, 12 betaalscenario's), 6 acceptatie, 2 regressie, 8 niet-functioneel, 2 review. Elke MUST-requirement en elk scenario S1–S17 is gedekt.
+
+**Keuzes:**
+
+- Testniveau **IT** toegevoegd aan de standaardindeling van de documentatiemethode, omdat de kernregel (geen dubbele boekingen) alleen met een echte database aan te tonen is.
+- Echte PostgreSQL-testdatabase in plaats van een nagebootste database (breuk met het referentieprototype).
+- Gelijktijdigheidstest IT-03: 10 parallelle verzoeken met elk een eigen verbinding, 20 herhalingen; één mislukte herhaling telt als fout.
+- Vaste `Clock` met referentiemoment dinsdag 12-01-2027 09:00; zomertijdtest met 23-03-2027 en 30-03-2027.
+- Mobiel en toetsenbord handmatig met schermafbeeldingen in plaats van Playwright (OD6); heroverwegen als de flow vaak verandert.
+- Betaalscenario's providerneutraal opgezet, zodat dezelfde set in fase 6 tegen de Stripe-sandbox draait (RT-02).
+
+**Open:** het hulpmiddel voor het scannen op secrets (NF-01) wordt in fase 4 gekozen. De geplande testcommando's worden in het realisatiedocument bevestigd.
+
+Bewijsstatus: PLANNED (er is nog geen testcode); niet gecommit.
+
 ## 2026-12-18 — fase 3 afgerond: technisch ontwerp en product backlog goedgekeurd
 
 Eric heeft fase 3 goedgekeurd. `docs/04-technisch-ontwerp.md` en `docs/05-product-backlog.md` staan nu op v1.0. De ontwerpkeuzes uit het concept-item hieronder zijn daarmee besloten, inclusief de bijgestelde stand over `btree_gist` (niet nodig voor één artiest; spike 01).

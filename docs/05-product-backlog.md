@@ -2,9 +2,9 @@
 
 Studio Noa (working name) — booking and sales platform
 Author: Eric
-Version: 1.0
+Version: 1.1
 Date: 18-12-2026
-Status: approved by Eric on 18-12-2026
+Status: v1.0 and v1.1 approved by Eric on 18-12-2026; v1.1 moves PB-20 forward after the test plan review
 
 ## 1. Introduction
 
@@ -22,13 +22,14 @@ The backlog is written in English, following the user-story convention of the pr
 
 ## 3. Overview
 
-The overview lists every item in build order. Items in phase 4 together form the local MVP (release 1).
+The overview lists every item in build order. Items in phase 4 together form the local MVP (release 1). IDs keep their number when an item moves: PB-20 is built right after PB-03 (version 1.1), so every later change is tested automatically on each pull request.
 
 | ID | Title | Epic | Priority | Size | Phase | Traces to |
 |---|---|---|---|---|---|---|
 | PB-01 | Verify the exclusion constraint (spike 01) — done 18-12-2026 | Foundation | Must | S | 3 | R4, H1–H4 |
 | PB-02 | Set up the backend skeleton with layered structure | Foundation | Must | M | 4 | OD2, OD3 |
 | PB-03 | Run the full stack locally with Docker Compose | Foundation | Must | M | 4 | OD5, R11 |
+| PB-20 | Run tests and checks on every pull request | CI/CD | Must | M | 4 | L4 |
 | PB-04 | Create the database schema with migrations | Data | Must | M | 4 | §5, R4 |
 | PB-05 | Show active services | Booking | Must | S | 4 | R1 |
 | PB-06 | Calculate available time slots | Booking | Must | L | 4 | R2, BR1–BR4, BR13 |
@@ -45,7 +46,6 @@ The overview lists every item in build order. Items in phase 4 together form the
 | PB-17 | Block periods in the calendar | Admin | Must | M | 4 | R7, BR13 |
 | PB-18 | Build the booking flow in the frontend | Frontend | Must | L | 4 | R1–R3, R12 |
 | PB-19 | Add structured logging and health checks | Operations | Must | S | 4 | R11 |
-| PB-20 | Run tests and checks on every pull request | CI/CD | Must | M | 4 | L4 |
 | PB-21 | Provision Azure infrastructure with Terraform | Cloud | Must | L | 5 | R10, A3, A6, A8 |
 | PB-22 | Deploy from GitHub Actions with OIDC | Cloud | Must | L | 5 | R10, A7 |
 | PB-23 | Store secrets in Key Vault | Cloud | Must | M | 5 | R11, A5 |
@@ -479,7 +479,7 @@ The backlog contains 30 items: 24 Must, 3 Should and 3 Could. Phase 4 (local MVP
 
 ### Internal sources
 
-Eric. (2026). *Technisch ontwerp v1.0*. Project documentation salon-platform.
+Eric. (2026). *Technisch ontwerp v1.1*. Project documentation salon-platform.
 Used as the source for the items, endpoints, tables and design choices.
 
 Eric. (2026). *Projectplan & Roadmap v1.1*. Project documentation salon-platform.

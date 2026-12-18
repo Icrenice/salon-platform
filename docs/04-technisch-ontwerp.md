@@ -2,9 +2,9 @@
 
 Studio Noa (werknaam) — boekings- en verkoopplatform
 Gemaakt door: Eric
-Versienummer: 1.0
+Versienummer: 1.1
 Datum: 18-12-2026
-Status: goedgekeurd door Eric op 18-12-2026
+Status: v1.0 en v1.1 goedgekeurd door Eric op 18-12-2026; v1.1 verwerkt de review van het testplan: blokkade en buffer verduidelijkt (§7), betalingsstatus volgt alleen de provider (§10)
 
 ## Inhoudsopgave
 
@@ -291,7 +291,7 @@ De statusovergangen uit de technische analyse (§4) worden in de domeinlaag vast
 | CONFIRMED | NO_SHOW | Noa markeert | `starts_at < now` | V4 |
 | CONFIRMED | COMPLETED | Noa markeert | `starts_at < now` | V4 |
 
-Voor betalingen geldt: PENDING → PAID / FAILED / EXPIRED, en PAID → REFUNDED. Een PAID-betaling verandert nooit meer naar FAILED (U6).
+Voor betalingen geldt: PENDING → PAID / FAILED / EXPIRED, en PAID → REFUNDED. Deze statussen komen altijd van de provider (§10). Een PAID-betaling verandert nooit meer naar FAILED (U6).
 
 ### Ontwerpkeuze: een late betaling op een bezet slot wordt automatisch terugbetaald
 
@@ -319,6 +319,12 @@ De getallen uit de persona staan centraal in één instellingenobject, met verwi
 1. de service laadt werktijden, blokkades en actieve afspraken van die dag (één query per tabel);
 2. de domeinfunctie `compute_slots(day, duration, rules, closures, busy_blocks, now)` berekent de vrije starttijden, zonder database;
 3. de service geeft de starttijden terug als lokale tijden met tijdzone.
+
+### Ontwerpkeuze: een blokkade werkt als een sluitingstijd
+
+De technische analyse zegt dat een starttijd "niet binnen een Closure" mag vallen, maar niet hoe de buffer zich tot een blokkade verhoudt. Er is gekozen voor dezelfde regel als bij de sluitingstijd (BR4, "exclusief buffer"): de afspraak zelf, `[start, start + duur)`, mag geen blokkade overlappen; de buffer van 15 minuten mag wel in een blokkade vallen. Voorbeeld: bij een blokkade vanaf 12:00 is een dienst van 60 minuten om 11:00 nog boekbaar, om 11:30 niet.
+
+Deze keuze is consistent en eenvoudig uit te leggen: zowel 18:00 als het begin van een blokkade betekent "Noa is vanaf dan niet meer beschikbaar". Ze is vastgelegd naar aanleiding van de review van het testplan (UT-06) en verduidelijkt BR13 zonder de regel te wijzigen.
 
 Bij het reserveren worden dezelfde regels **opnieuw** gecontroleerd op de server. De frontend-weergave is een hulpmiddel; de constraint en de servercontrole zijn de waarheid. Een klant die een verouderd slot kiest, krijgt HTTP 409 `slot_unavailable` en een nieuwe lijst.
 
@@ -413,8 +419,12 @@ Eén onderhoudstaak draait elke minuut (Container Apps Job; lokaal een aparte Co
 
 | Taak | Werking | Waarom |
 |---|---|---|
-| Verlopen reserveringen | HELD met `held_until < now` → EXPIRED; idem openstaande betalingen → EXPIRED | Slots komen vrij zonder nieuwe boeking (BR7) |
+| Verlopen reserveringen | HELD met `held_until < now` → EXPIRED. De bijbehorende betaling blijft ongewijzigd | Slots komen vrij zonder nieuwe boeking (BR7) |
 | Afstemming met provider | Voor betalingen die langer dan 2 minuten PENDING zijn: `get_payment` en dezelfde verwerking als bij een webhook | Herstel bij gemiste webhooks (analyse §7.2) |
+
+### Ontwerpkeuze: de betalingsstatus volgt alleen de provider
+
+In v1.0 zette de onderhoudstaak ook openstaande betalingen op EXPIRED. Dat botst met twee eerdere besluiten: een status gaat alleen vooruit (U6), en een late betaling moet nog verwerkt kunnen worden (V1, S15a/b). Een lokaal verlopen betaling zou dan nooit meer PAID kunnen worden. Daarom verandert alleen de provider de betalingsstatus (OD4): het platform neemt PAID, FAILED en EXPIRED over uit `get_payment` en zet een betaling nooit zelf op EXPIRED. De afspraak verloopt wel lokaal; wat er bij een late betaling gebeurt, regelt §6.
 
 Beide taken zijn idempotent en mogen dus overlappen of opnieuw draaien. Voor beide taken samen is één job gekozen, zodat er maar één schema en één kostenpost is. Bij groei kunnen ze worden gesplitst.
 

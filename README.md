@@ -6,7 +6,7 @@ Alle bedrijfsgegevens zijn verzonnen. Er worden geen echte betalingen verwerkt.
 
 ## Status
 
-Fase 0 (Define), fase 1 (technische analyse) en fase 2 (ontwerponderzoek & advies) afgerond op 17 december 2026; fase 3 (technisch ontwerp en product backlog) afgerond op 18 december 2026. Volgende: testplan (07) en fase 4, lokale MVP. Er is nog geen applicatiecode. Zie het [projectplan](docs/01-projectplan-roadmap.md) voor de fasering.
+Fase 0 (Define), fase 1 (technische analyse) en fase 2 (ontwerponderzoek & advies) afgerond op 17 december 2026; fase 3 (technisch ontwerp en product backlog) afgerond op 18 december 2026. Testplan (07) goedgekeurd op 18 december 2026. Volgende: fase 4, lokale MVP, te beginnen met PB-02. Er is nog geen applicatiecode. Zie het [projectplan](docs/01-projectplan-roadmap.md) voor de fasering.
 
 ## Documentenset
 
@@ -18,10 +18,10 @@ Zelfde opbouw als Erics afstudeerproject, aangevuld met cloud.
 | 01 | [Projectplan & Roadmap](docs/01-projectplan-roadmap.md) | 0 Define | Goedgekeurd v1.1 |
 | 02 | [Technische analyse (incl. Booking Core Model)](docs/02-technische-analyse.md) | 1 | Goedgekeurd v1.0 |
 | 03 | [Ontwerponderzoek & advies (betaalprovider, Azure, IaC)](docs/03-ontwerponderzoek-advies.md) | 2 | Goedgekeurd v1.0 |
-| 04 | [Technisch ontwerp](docs/04-technisch-ontwerp.md) | 3 | Goedgekeurd v1.0 |
-| 05 | [Product backlog](docs/05-product-backlog.md) (Engelstalig) | 3 | Goedgekeurd v1.0 |
+| 04 | [Technisch ontwerp](docs/04-technisch-ontwerp.md) | 3 | Goedgekeurd v1.1 |
+| 05 | [Product backlog](docs/05-product-backlog.md) (Engelstalig) | 3 | Goedgekeurd v1.1 |
 | 06 | Realisatiedocument | 4–6 | Nog niet gestart |
-| 07 | Testplan | 3–4 | Nog niet gestart |
+| 07 | [Testplan](docs/07-testplan.md) | 3–4 | Goedgekeurd v1.0 |
 | 08 | Testrapport | 4–7 | Nog niet gestart |
 | 09 | Handover | 7 | Nog niet gestart |
 | 10 | Casus / eindverslag | 7 | Nog niet gestart |
