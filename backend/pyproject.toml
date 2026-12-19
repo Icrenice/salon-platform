@@ -1,5 +1,7 @@
 # Backend of the Studio Noa booking platform.
 # All direct dependencies are pinned to an exact version (PB-02); update them deliberately.
+# requirements.lock pins every runtime package with hashes (PB-03); regenerate it with:
+#   python -m piptools compile --generate-hashes --strip-extras -o requirements.lock pyproject.toml
 
 [build-system]
 requires = ["setuptools>=80"]
@@ -12,10 +14,12 @@ requires-python = ">=3.14"
 dependencies = [
     "fastapi==0.168.3",
     "tzdata==2026.6",  # timezone database; Windows has none built in (U4)
+    "uvicorn==0.58.0",  # ASGI server that runs the FastAPI app
 ]
 
 [project.optional-dependencies]
 dev = [
+    "pip-tools==7.7.0",  # generates requirements.lock
     "pytest==9.2.0",
 ]
 

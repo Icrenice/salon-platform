@@ -2,6 +2,51 @@
 
 Doorlopend beslis- en bewijsrecord voor dit project. Nieuwste bovenaan. Oudere items worden nooit vervangen of verwijderd.
 
+## 2026-12-19 — PB-03 geaccepteerd; leermomenten PB-02 en PB-03
+
+**Context:** Eric heeft PB-03 geaccepteerd na een vragenronde over de code. Werkafspraak vanaf nu: bij elk backlog-item uitleg van de code, met de Node/TypeScript-tegenhanger erbij (leerdoel L6).
+
+**Leermomenten:**
+
+| Onderwerp | Kern | Hoe het ging |
+|---|---|---|
+| Bedrijfsregel of omgevingsinstelling | `BookingPolicy` verandert als Noa haar regels aanpast en is overal gelijk; `Settings` verandert per omgeving. Het verschil is de reden van verandering, niet afscherming. Ezelsbruggetje: zou de waarde ook bestaan met een papieren agenda? | Eerst gedacht aan afscherming; na uitleg goed toegepast op een nieuw voorbeeld |
+| Opstartvolgorde | Start de API vóór de database, dan mislukken de eerste queries. `depends_on` met `condition: service_healthy` wacht tot PostgreSQL verbindingen accepteert, niet alleen tot de container is gestart | Het gevolg zelf goed benoemd; de regel in Compose is uitgelegd |
+| Docker-lagen | Verandert een stap, dan bouwt Docker die stap en alles erna opnieuw. Daarom eerst `requirements.lock`, dan de code (in Node: eerst `package*.json` en `npm ci`) | Nieuw; uitgelegd, nog niet getoetst |
+| Een bedrijfsregel wijzigen | Vasthoudtijd van 15 naar 30 minuten: `hold` in `policy.py` (niet `buffer`), de test bewust mee aanpassen, en vooraf een change request omdat BR7 is goedgekeurd | Bestand zelf goed benoemd; test en change request zijn uitgelegd |
+| Andere omgeving | Alleen de waarde van `DATABASE_URL` verandert, niet de code; dezelfde image draait lokaal en in Azure | Zelf goed benoemd |
+
+**In één zin:** bedrijfsregels staan in de code en worden getest; omgevingsinstellingen komen van buiten, zodat dezelfde image overal draait.
+
+**Nog eens herhalen:** Docker-lagen, bij de volgende wijziging aan de Dockerfile.
+
+Bewijsstatus: PB-03 VERIFIED (lokaal) en geaccepteerd door Eric.
+
+## 2026-12-18 — PB-03 gebouwd: lokale stack met Docker Compose
+
+**Context:** branch `feat/pb-03-docker-compose` (vanaf `feat/pb-02-backend-skelet`). Details en verificatietabel in `docs/06-realisatiedocument.md` §4–§6.
+
+**Gebouwd:** `docker-compose.yml` met `db` (postgres:16.15), `api` (eigen image) en, met profiel `test`, `db-test` (tmpfs, dus elke start leeg); `backend/Dockerfile` (python:3.14.8-slim, niet als root, 208 MB); `Settings` voor configuratie uit omgevingsvariabelen; `.env.example`; `.gitattributes` (LF).
+
+**Beslisrecord — lock-bestand (afwijking A4 uit PB-02):**
+
+- Gekozen: pip-tools (`piptools compile --generate-hashes`) → `backend/requirements.lock`; de image installeert met `--require-hashes`.
+- Alternatieven: uv (sneller, maar een extra los hulpmiddel naast pip); geen lock-bestand (eenvoudiger, maar onderliggende pakketten kunnen ongemerkt veranderen, wat botst met R10 "reproduceerbaar").
+- Voordeel: elk runtimepakket ligt vast met een hash; werkt met gewone pip. Nadeel: na elke versiewijziging opnieuw genereren; lokale ontwikkeling installeert nog uit `pyproject.toml`.
+- Meting: de image bouwt uit het lock-bestand (15 pakketten) en de API start. Bewijsstatus: VERIFIED (lokaal).
+
+**Bevindingen:**
+
+- `Settings` sluit de database-URL uit van `repr`, omdat die het wachtwoord bevat; een test bewaakt dit en de containerlogs bevatten het wachtwoord niet (0 treffers).
+- De app start als factory (`--factory`): configuratie wordt gelezen bij het starten van de server, niet bij het importeren. Daardoor blijven unittests los van omgevingsvariabelen.
+- Op deze machine staan gestopte containers van het oude project met dezelfde standaardpoorten (5432/8000); daarom zijn alle poorten instelbaar via `.env`.
+- Alle poorten binden aan 127.0.0.1; de API is via het LAN-IP niet bereikbaar (gecontroleerd).
+- Nep-provider en onderhoudstaak zitten nog niet in Compose (A5); ze komen in PB-08 en PB-12.
+
+**Lokale `.env`:** aangemaakt met een willekeurig gegenereerd wachtwoord; niet in Git (gecontroleerd met `git check-ignore`).
+
+Bewijsstatus: PB-03 VERIFIED (lokaal: 38 unittests en stackcontroles); niet in CI; niet gecommit.
+
 ## 2026-12-18 — besluit: backend blijft Python (geen overstap naar Node)
 
 **Context:** na PB-02 overwoog Eric over te stappen naar Node/TypeScript, omdat hij daar meer ervaring mee heeft.
