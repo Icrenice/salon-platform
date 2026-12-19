@@ -2,6 +2,33 @@
 
 Doorlopend beslis- en bewijsrecord voor dit project. Nieuwste bovenaan. Oudere items worden nooit vervangen of verwijderd.
 
+## 2026-12-19 — PB-20 gebouwd (eerste deel): CI met GitHub Actions
+
+**Context:** branch `feat/pb-20-ci`, vanaf `feat/pb-03-docker-compose`. Details in `docs/06-realisatiedocument.md`.
+
+**Gebouwd:** `.github/workflows/ci.yml` met twee jobs: backendcontroles (lint, opmaak, types, unittests) en een Docker-stack die echt start.
+
+**Beslisrecord — ruff en mypy:**
+
+- Gekozen: ruff voor lint en opmaak, mypy (strikt) voor types. Alternatieven: flake8, isort en black (drie hulpmiddelen voor hetzelfde werk); pyright (ook goed, maar draait op Node).
+- Voordeel: twee hulpmiddelen, ingesteld in `pyproject.toml`. Nadeel: strikte types vragen meer schrijfwerk.
+- Meting: 5 lintmeldingen en 3 typemeldingen in de bestaande code, alle opgelost; elke controle keurt een bewust aangebrachte fout af. Bewijsstatus: VERIFIED (lokaal in Linux).
+
+**Beslisrecord — openbare repository:**
+
+- Gekozen: public. Alternatief: private.
+- Reden: handmatige goedkeuring vóór een deploy (PB-22) is op gratis GitHub alleen beschikbaar voor openbare repositories; standaardrunners zijn daar gratis. Nadeel: alles is leesbaar. Maatregel: historie vooraf gecontroleerd op secrets en persoonsgegevens, en een noreply-adres voor commits.
+
+**Bevindingen:**
+
+- `pytest.raises(Exception)` is te ruim: zo'n test slaagt ook bij een fout in de test zelf. Controleer het type fout én de melding.
+- Na het starten van de container antwoordt de API niet meteen; de controle probeert het daarom een paar keer opnieuw. Een health check volgt in PB-19.
+- Actions staan vast op een commit, omdat een versienaam verplaatst kan worden.
+
+**Open:** run op GitHub, blokkeren van samenvoegen, integratietests (PB-04), frontend (PB-05), Terraform (PB-21).
+
+Bewijsstatus: BUILT; nog geen run op GitHub.
+
 ## 2026-12-19 — PB-03 geaccepteerd; leermomenten PB-02 en PB-03
 
 **Context:** Eric heeft PB-03 geaccepteerd na een vragenronde over de code. Werkafspraak vanaf nu: bij elk backlog-item uitleg van de code, met de Node/TypeScript-tegenhanger erbij (leerdoel L6).

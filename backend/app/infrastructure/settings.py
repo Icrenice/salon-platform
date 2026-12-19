@@ -26,7 +26,7 @@ class Settings:
             raise ValueError(f"APP_ENV must be one of {sorted(ENVIRONMENTS)}")
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str] | None = None) -> "Settings":
+    def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
         env = os.environ if env is None else env
         url = env.get("DATABASE_URL", "").strip()
         if not url:

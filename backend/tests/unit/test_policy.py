@@ -2,7 +2,8 @@
 
 import dataclasses
 from datetime import UTC, datetime, timedelta
-from zoneinfo import ZoneInfo
+from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import pytest
 
@@ -41,15 +42,17 @@ def test_timezone_knows_dutch_summer_time() -> None:
 
 
 @pytest.mark.parametrize(
-    "changes",
+    ("changes", "error", "message"),
     [
-        {"buffer": timedelta(minutes=-1)},
-        {"slot_step": timedelta(0)},
-        {"max_horizon": timedelta(hours=1)},
-        {"deposit_cents": 0},
-        {"timezone": "Not/AZone"},
+        ({"buffer": timedelta(minutes=-1)}, ValueError, "buffer must not be negative"),
+        ({"slot_step": timedelta(0)}, ValueError, "slot_step must be positive"),
+        ({"max_horizon": timedelta(hours=1)}, ValueError, "longer than min_lead_time"),
+        ({"deposit_cents": 0}, ValueError, "deposit_cents must be positive"),
+        ({"timezone": "Not/AZone"}, ZoneInfoNotFoundError, "Not/AZone"),
     ],
 )
-def test_invalid_policy_is_rejected(changes: dict) -> None:
-    with pytest.raises(Exception):
+def test_invalid_policy_is_rejected(
+    changes: dict[str, Any], error: type[Exception], message: str
+) -> None:
+    with pytest.raises(error, match=message):
         BookingPolicy(**changes)

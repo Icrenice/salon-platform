@@ -19,8 +19,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "mypy==2.5.0",  # type checker (PB-20)
     "pip-tools==7.7.0",  # generates requirements.lock
     "pytest==9.2.0",
+    "ruff==0.17.8",  # linter and formatter (PB-20)
 ]
 
 [tool.setuptools.packages.find]
@@ -30,3 +32,20 @@ include = ["app*"]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# E/W style, F real mistakes, I import order, B likely bugs, UP modern syntax,
+# S security, DTZ datetimes without a timezone (U4).
+select = ["E", "W", "F", "I", "B", "UP", "S", "DTZ"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use plain assert (S101), dummy passwords (S105, S106) and, on purpose,
+# datetimes without a timezone (DTZ001).
+"tests/**" = ["S101", "S105", "S106", "DTZ001"]
+
+[tool.mypy]
+strict = true
+files = ["app", "tests"]

@@ -16,7 +16,9 @@ def test_create_app_returns_fastapi_application() -> None:
     assert app.state.settings.database_url == URL
 
 
-def test_create_app_reads_environment_when_no_settings_given(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_create_app_reads_environment_when_no_settings_given(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("DATABASE_URL", URL)
     monkeypatch.setenv("APP_ENV", "test")
     assert create_app().state.settings.environment == "test"

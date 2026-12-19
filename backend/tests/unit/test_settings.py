@@ -18,7 +18,7 @@ def test_environment_defaults_to_local() -> None:
 
 
 @pytest.mark.parametrize("env", [{}, {"DATABASE_URL": "  "}])
-def test_missing_database_url_fails_fast(env: dict) -> None:
+def test_missing_database_url_fails_fast(env: dict[str, str]) -> None:
     with pytest.raises(ValueError, match="DATABASE_URL is not set"):
         Settings.from_env(env)
 

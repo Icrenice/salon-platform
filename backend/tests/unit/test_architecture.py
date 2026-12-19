@@ -17,7 +17,14 @@ FORBIDDEN = {
     # The domain is pure Python: no frameworks, no other layer of the app.
     "domain": FRAMEWORKS | {"app.api", "app.application", "app.infrastructure"},
     # Use cases know no web framework, database or concrete adapter.
-    "application": {"fastapi", "starlette", "sqlalchemy", "alembic", "app.api", "app.infrastructure"},
+    "application": {
+        "fastapi",
+        "starlette",
+        "sqlalchemy",
+        "alembic",
+        "app.api",
+        "app.infrastructure",
+    },
 }
 
 
@@ -68,7 +75,11 @@ def test_layer_has_no_forbidden_imports(layer: str) -> None:
     problems = {
         module_name(path): found
         for path in files
-        if (found := violations(path.read_text(encoding="utf-8"), module_name(path), FORBIDDEN[layer]))
+        if (
+            found := violations(
+                path.read_text(encoding="utf-8"), module_name(path), FORBIDDEN[layer]
+            )
+        )
     }
     assert problems == {}
 

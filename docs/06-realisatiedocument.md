@@ -2,9 +2,9 @@
 
 Studio Noa (werknaam) — boekings- en verkoopplatform
 Gemaakt door: Eric
-Versienummer: 0.2
-Datum: 18-12-2026
-Status: in opbouw; wordt per afgerond backlog-item aangevuld (bijgewerkt t/m PB-03)
+Versienummer: 0.3
+Datum: 19-12-2026
+Status: in opbouw; wordt per afgerond backlog-item aangevuld (bijgewerkt t/m PB-20, eerste deel)
 
 ## Inhoudsopgave
 
@@ -37,7 +37,7 @@ De backend staat in `backend/`. Het startpunt van de API is `backend/app/main.py
 | Versiebeheer | Git; per backlog-item een eigen branch (`feat/pb-nn-…`); `.gitattributes` zet regeleindes op LF |
 | Containers | Docker Engine 29.7.2, Docker Compose v5.4.0 (Docker Desktop) |
 
-### Gebruikte stack (tot en met PB-03)
+### Gebruikte stack (tot en met PB-20)
 
 De tabel toont alleen wat nu daadwerkelijk is geïnstalleerd en gebruikt. Onderdelen uit het ontwerp die nog niet zijn gebouwd (databasetoegang, frontend, nep-provider) komen erbij zodra hun backlog-item klaar is.
 
@@ -48,6 +48,9 @@ De tabel toont alleen wat nu daadwerkelijk is geïnstalleerd en gebruikt. Onderd
 | ASGI-server | `uvicorn==0.58.0` | Draait de FastAPI-app in de container (vergelijkbaar met `node server.js`) |
 | Lock-bestand | `pip-tools==7.7.0` (alleen ontwikkeling) | Maakt `requirements.lock` met hashes (vergelijkbaar met `package-lock.json`) |
 | Testen | `pytest==9.2.0` | Unittests |
+| Codestijl | `ruff==0.17.8` (alleen ontwikkeling) | Lint en opmaak (vergelijkbaar met ESLint en Prettier) |
+| Typecontrole | `mypy==2.5.0`, strikte modus (alleen ontwikkeling) | Controleert types (vergelijkbaar met `tsc --noEmit`) |
+| CI | GitHub Actions: `actions/checkout` v7.0.1, `actions/setup-python` v7.1.0 | Automatische controles per pull request |
 | Container-images | `python:3.14.8-slim`, `postgres:16.15` | API-image en database, met vaste versie |
 
 Alle directe afhankelijkheden staan met een exacte versie in één bestand: [backend/pyproject.toml](../backend/pyproject.toml). De versies zijn de actuele versies op 18-12-2026, vastgesteld door ze in een lege omgeving te installeren. Sinds PB-03 legt [backend/requirements.lock](../backend/requirements.lock) daarnaast alle 15 runtimepakketten vast, inclusief de onderliggende, met een hash per bestand. De Docker-image installeert uitsluitend uit dit lock-bestand (`--require-hashes`). Opnieuw genereren na een versiewijziging, vanuit `backend/`:
@@ -76,6 +79,22 @@ Vanuit de projectroot werkt ook het commando uit het testplan:
 
 ```powershell
 backend\.venv\Scripts\python -m pytest backend/tests/unit
+```
+
+### Dezelfde controles als de CI (PB-20)
+
+Vanuit `backend/`:
+
+```powershell
+.venv\Scripts\python -m ruff check .
+```
+
+```powershell
+.venv\Scripts\python -m ruff format --check .
+```
+
+```powershell
+.venv\Scripts\python -m mypy
 ```
 
 ### Lokale stack starten (PB-03)
@@ -107,6 +126,7 @@ docker compose down
 ## 3. Gerealiseerde structuur
 
 ```
+.github/workflows/ci.yml        # controles per pull request
 .env.example                    # voorbeeldconfiguratie zonder echte secrets
 .gitattributes                  # LF-regeleindes, ook op Windows
 docker-compose.yml              # db, api en (profiel test) db-test
@@ -186,6 +206,17 @@ De [Dockerfile](../backend/Dockerfile) installeert eerst de pakketten uit `requi
 
 Alle waarden komen uit `.env`. Ontbreekt een verplichte waarde, dan weigert Compose te starten met de melding welke waarde ontbreekt (`${POSTGRES_PASSWORD:?…}`). De poorten zijn instelbaar, omdat andere lokale projecten dezelfde standaardpoorten kunnen gebruiken.
 
+### CI: `ci.yml`
+
+[ci.yml](../.github/workflows/ci.yml) draait bij elke pull request en bij elke wijziging op `main`. De twee jobs lopen tegelijk:
+
+| Job | Stappen | Wat het voorkomt |
+|---|---|---|
+| Backend checks | lint, opmaak, typecontrole, unittests | Fouten in de code of een stil gewijzigde bedrijfsregel |
+| Docker stack | image bouwen, database en API starten, API opvragen | "Werkt op mijn laptop": een image die niet bouwt of niet start |
+
+De jobs draaien op een schone Linux-machine met dezelfde Python-versie als de Dockerfile. De workflow heeft alleen leesrechten. Externe actions zijn vastgezet op een commit in plaats van een versienaam, omdat een versienaam later naar andere code kan wijzen.
+
 ## 5. Afwijkingen tussen ontwerp en realisatie
 
 De kern van het ontwerp is behouden: vier lagen met afhankelijkheden die alleen naar binnen lopen, een `Clock`-interface en alle regelgetallen op één plek. De afwijkingen hieronder zijn klein, maar worden vastgelegd zodat het ontwerp en de code navolgbaar blijven.
@@ -226,6 +257,12 @@ De kern van het ontwerp is behouden: vier lagen met afhankelijkheden die alleen 
 **Gerealiseerd:** exacte versies `postgres:16.15` en `python:3.14.8-slim`.
 **Waarom:** een vaste versie maakt een build herhaalbaar; `postgres:16` of `python:3.14` kan ongemerkt naar een nieuwe patchversie verschuiven. Dezelfde PostgreSQL-versie werd al in spike 01 gebruikt.
 
+### A7 — CI groeit mee met de code
+
+**Ontworpen:** lint, typecontrole, unittests, integratietests met PostgreSQL, frontendtests en build, en Terraform-controles (technisch ontwerp §14).
+**Gerealiseerd:** lint, opmaak, typecontrole en unittests van de backend, plus een extra job die de Docker-stack start.
+**Waarom:** PB-20 is naar voren gehaald, zodat elke volgende wijziging direct wordt getest. Code voor de andere controles bestaat nog niet. De integratietests komen in PB-04, de frontend in PB-05 en Terraform in PB-21. De stackcontrole is toegevoegd omdat een image kan falen terwijl alle unittests slagen.
+
 ### Samenvattende vergelijking
 
 | Onderdeel uit ontwerp | Realisatie in code | Beoordeling |
@@ -238,6 +275,7 @@ De kern van het ontwerp is behouden: vier lagen met afhankelijkheden die alleen 
 | Exact gepinde afhankelijkheden | Directe afhankelijkheden in `pyproject.toml`; alle runtimepakketten met hashes in `requirements.lock` | Kern behouden (A4, opgelost in PB-03) |
 | Compose met db, api, maintenance en fake-provider | db, api en db-test | Nog niet gerealiseerd voor maintenance en fake-provider (A5) |
 | PostgreSQL 16 | `postgres:16.15`, exacte versie | Kern behouden (A6) |
+| Pipeline bij pull request | Backend en Docker-stack; overige controles volgen | Nog niet volledig gerealiseerd (A7) |
 
 Geen van de afwijkingen raakt een requirement of bedrijfsregel.
 
@@ -292,6 +330,22 @@ Na de controle is de stack gestopt met `docker compose down`; het volume `db-dat
 
 **Nog niet aangetoond (PB-03):** verbinding van de API-code met de database (PB-04) en draaien in CI (PB-20).
 
+### Verificatie PB-20 (19-12-2026)
+
+De commando's uit de workflow zijn lokaal uitgevoerd in een schone Linux-container (`python:3.14.8-slim`), met alleen de bestanden die in Git komen. Daarna is per controle één fout aangebracht in een wegwerpkopie.
+
+| Controle | Goede code | Aangebrachte fout | Resultaat met fout |
+|---|---|---|---|
+| Lint | exit 0 | Ongebruikte import | exit 1 |
+| Opmaak | exit 0 | Verkeerde spaties | exit 1 |
+| Types | exit 0 | Tekst in een `int` | exit 1 |
+| Unittests | exit 0, 38 geslaagd | Aanbetaling EUR 20 in plaats van EUR 25 | exit 1, 1 gefaald |
+| Docker-stack | API antwoordt | Niet uitgevoerd | Niet uitgevoerd |
+
+**Bevinding tijdens het bouwen.** De linter keurde `pytest.raises(Exception)` in `test_policy.py` af: die test accepteerde elke fout, ook een fout in de test zelf. De test controleert nu per geval het type fout en de melding.
+
+**Nog niet aangetoond (PB-20):** een run op GitHub zelf, en dat een falende controle het samenvoegen blokkeert.
+
 ## 7. Voortgang per backlog-item
 
 | Item | Status | Branch | Bewijs |
@@ -299,6 +353,12 @@ Na de controle is de stack gestopt met `docker compose down`; het volume `db-dat
 | PB-01 Spike exclusion constraint | VERIFIED | `docs/fase-3-technisch-ontwerp` | [spikes/README.md](../spikes/README.md) |
 | PB-02 Backend-skelet met lagen | VERIFIED (lokaal) | `feat/pb-02-backend-skelet` | 29 tests geslaagd; zie §6 |
 | PB-03 Lokale stack met Docker Compose | VERIFIED (lokaal) | `feat/pb-03-docker-compose` | 38 tests geslaagd en stackcontroles; zie §6 |
+| PB-20 CI met GitHub Actions | BUILT (eerste deel) | `feat/pb-20-ci` | Controles lokaal in Linux uitgevoerd; nog geen run op GitHub; zie §6 |
+
+**Acceptatiecriteria PB-20:**
+
+- de workflow draait lint, typecontrole, unit- en integratietests, frontendtests en build: gedeeltelijk (zie A7);
+- een falende stap blokkeert het samenvoegen: nog niet aangetoond; vraagt een regel op `main` in GitHub.
 
 **Acceptatiecriteria PB-02:**
 

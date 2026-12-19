@@ -1,5 +1,6 @@
 """Clock implementations (design goal OD3)."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -38,7 +39,7 @@ def test_fixed_clock_stands_still_until_moved() -> None:
 
 
 @pytest.mark.parametrize("make", [lambda m: FixedClock(m), lambda m: FixedClock(REFERENCE).set(m)])
-def test_naive_datetime_is_rejected(make) -> None:
+def test_naive_datetime_is_rejected(make: Callable[[datetime], object]) -> None:
     with pytest.raises(ValueError):
         make(datetime(2027, 1, 12, 9, 0))
 

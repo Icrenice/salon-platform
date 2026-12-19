@@ -6,7 +6,7 @@ Alle bedrijfsgegevens zijn verzonnen. Er worden geen echte betalingen verwerkt.
 
 ## Status
 
-Fase 0 (Define), fase 1 (technische analyse) en fase 2 (ontwerponderzoek & advies) afgerond op 17 december 2026; fase 3 (technisch ontwerp en product backlog) afgerond op 18 december 2026. Testplan (07) goedgekeurd op 18 december 2026. Fase 4 (lokale MVP) gestart: PB-02 (backend-skelet) en PB-03 (lokale stack met Docker Compose) gebouwd en lokaal getest. Volgende: PB-20 (CI). Zie het [projectplan](docs/01-projectplan-roadmap.md) voor de fasering.
+Fase 0 (Define), fase 1 (technische analyse) en fase 2 (ontwerponderzoek & advies) afgerond op 17 december 2026; fase 3 (technisch ontwerp en product backlog) afgerond op 18 december 2026. Testplan (07) goedgekeurd op 18 december 2026. Fase 4 (lokale MVP) gestart: PB-02 (backend-skelet) en PB-03 (lokale stack met Docker Compose) gebouwd en lokaal getest. PB-20 (CI) is gebouwd voor de backend en de Docker-stack; de run op GitHub volgt. Daarna: PB-04 (databaseschema). Zie het [projectplan](docs/01-projectplan-roadmap.md) voor de fasering.
 
 ## Documentenset
 
@@ -20,7 +20,7 @@ Zelfde opbouw als Erics afstudeerproject, aangevuld met cloud.
 | 03 | [Ontwerponderzoek & advies (betaalprovider, Azure, IaC)](docs/03-ontwerponderzoek-advies.md) | 2 | Goedgekeurd v1.0 |
 | 04 | [Technisch ontwerp](docs/04-technisch-ontwerp.md) | 3 | Goedgekeurd v1.1 |
 | 05 | [Product backlog](docs/05-product-backlog.md) (Engelstalig) | 3 | Goedgekeurd v1.1 |
-| 06 | [Realisatiedocument](docs/06-realisatiedocument.md) | 4–6 | In opbouw v0.2 (t/m PB-03) |
+| 06 | [Realisatiedocument](docs/06-realisatiedocument.md) | 4–6 | In opbouw v0.3 (t/m PB-20, eerste deel) |
 | 07 | [Testplan](docs/07-testplan.md) | 3–4 | Goedgekeurd v1.0 |
 | 08 | Testrapport | 4–7 | Nog niet gestart |
 | 09 | Handover | 7 | Nog niet gestart |
