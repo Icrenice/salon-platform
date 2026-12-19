@@ -16,7 +16,7 @@ class BookingPolicy:
     min_lead_time: timedelta = timedelta(hours=24)  # BR3: book at least 24 hours ahead
     max_horizon: timedelta = timedelta(weeks=8)  # BR3: book at most 8 weeks ahead
     slot_step: timedelta = timedelta(minutes=30)  # BR4: start times on :00 and :30
-    deposit_cents: int = 2500  # BR5: EUR 25 deposit, deducted from the total
+    deposit_cents: int = 2000  # BR5: EUR 25 deposit, deducted from the total
     hold: timedelta = timedelta(minutes=15)  # BR7: slot held while paying
     free_cancel_before: timedelta = timedelta(hours=48)  # BR9, BR10: free cancel / reschedule
     timezone: str = "Europe/Amsterdam"  # U4: display and calculate in local time
