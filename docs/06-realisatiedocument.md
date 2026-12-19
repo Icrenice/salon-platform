@@ -2,7 +2,7 @@
 
 Studio Noa (werknaam) — boekings- en verkoopplatform
 Gemaakt door: Eric
-Versienummer: 0.3
+Versienummer: 0.4
 Datum: 19-12-2026
 Status: in opbouw; wordt per afgerond backlog-item aangevuld (bijgewerkt t/m PB-20, eerste deel)
 
@@ -344,7 +344,16 @@ De commando's uit de workflow zijn lokaal uitgevoerd in een schone Linux-contain
 
 **Bevinding tijdens het bouwen.** De linter keurde `pytest.raises(Exception)` in `test_policy.py` af: die test accepteerde elke fout, ook een fout in de test zelf. De test controleert nu per geval het type fout en de melding.
 
-**Nog niet aangetoond (PB-20):** een run op GitHub zelf, en dat een falende controle het samenvoegen blokkeert.
+**Op GitHub (19-12-2026).** Op `main` staat een regel die een pull request en beide controles verplicht stelt. Daarna is een tijdelijke pull request geopend waarin alleen de aanbetaling fout was (2000 in plaats van 2500 cent).
+
+| Pull request | Commit | Backend checks | Docker stack | Samenvoegen |
+|---|---|---|---|---|
+| [1: PB-20](https://github.com/Icrenice/salon-platform/pull/1) | `8e2341e` | Geslaagd | Geslaagd | Toegestaan |
+| [2: foutproef](https://github.com/Icrenice/salon-platform/pull/2) | `0062d67` | Gefaald op de unittests | Geslaagd | Geblokkeerd |
+
+De uitslagen van de controles en de regel zijn uitgelezen via de openbare API van GitHub. De blokkade is door Eric waargenomen in de pull request zelf; de API gaf zonder inloggen de status `unstable` en niet `blocked`.
+
+**Nog niet aangetoond (PB-20):** integratietests, frontendtests en build in de CI (zie A7).
 
 ## 7. Voortgang per backlog-item
 
@@ -353,12 +362,12 @@ De commando's uit de workflow zijn lokaal uitgevoerd in een schone Linux-contain
 | PB-01 Spike exclusion constraint | VERIFIED | `docs/fase-3-technisch-ontwerp` | [spikes/README.md](../spikes/README.md) |
 | PB-02 Backend-skelet met lagen | VERIFIED (lokaal) | `feat/pb-02-backend-skelet` | 29 tests geslaagd; zie §6 |
 | PB-03 Lokale stack met Docker Compose | VERIFIED (lokaal) | `feat/pb-03-docker-compose` | 38 tests geslaagd en stackcontroles; zie §6 |
-| PB-20 CI met GitHub Actions | BUILT (eerste deel) | `feat/pb-20-ci` | Controles lokaal in Linux uitgevoerd; nog geen run op GitHub; zie §6 |
+| PB-20 CI met GitHub Actions | VERIFIED (eerste deel) | `feat/pb-20-ci` | CI geslaagd op GitHub en foutproef geblokkeerd; overige controles volgen; zie §6 |
 
 **Acceptatiecriteria PB-20:**
 
 - de workflow draait lint, typecontrole, unit- en integratietests, frontendtests en build: gedeeltelijk (zie A7);
-- een falende stap blokkeert het samenvoegen: nog niet aangetoond; vraagt een regel op `main` in GitHub.
+- een falende stap blokkeert het samenvoegen: voldaan, aangetoond met de foutproef in §6.
 
 **Acceptatiecriteria PB-02:**
 

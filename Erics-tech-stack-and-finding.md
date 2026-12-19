@@ -2,6 +2,21 @@
 
 Doorlopend beslis- en bewijsrecord voor dit project. Nieuwste bovenaan. Oudere items worden nooit vervangen of verwijderd.
 
+## 2026-12-19 — PB-20 aangetoond op GitHub: rode CI blokkeert samenvoegen
+
+**Relatie tot eerdere bevinding:** vult de entry "PB-20 gebouwd (eerste deel)" hieronder aan; de open punten "run op GitHub" en "blokkeren van samenvoegen" zijn hiermee afgerond.
+
+**Resultaat:** de CI slaagde op `8e2341e` in ongeveer 30 seconden. In een proef met een verkeerde aanbetaling faalde alleen de unittest en was samenvoegen geblokkeerd.
+
+**Bevindingen:**
+
+- Lint, types en de Docker-stack keurden het verkeerde bedrag goed; alleen de unittest kent de bedrijfsregel. De controles vullen elkaar aan.
+- Een workflow alleen blokkeert niets: daarvoor is een regel op `main` nodig die de controles verplicht stelt.
+- Vereiste goedkeuringen staan op 0, omdat je op GitHub je eigen pull request niet kunt goedkeuren. In een team hoort dit minstens 1 te zijn.
+- De API van GitHub gaf zonder inloggen `unstable` terug terwijl de pull request zelf een blokkade toonde. Controleer een beveiliging daarom ook in de praktijk.
+
+Bewijsstatus: VERIFIED (controles via de API uitgelezen; blokkade door Eric waargenomen).
+
 ## 2026-12-19 — PB-20 gebouwd (eerste deel): CI met GitHub Actions
 
 **Context:** branch `feat/pb-20-ci`, vanaf `feat/pb-03-docker-compose`. Details in `docs/06-realisatiedocument.md`.
