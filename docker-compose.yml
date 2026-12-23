@@ -1,6 +1,7 @@
 # Local stack (PB-03, technical design §14).
-#   docker compose up -d                          -> database + API
-#   docker compose --profile test up -d db-test   -> empty test database
+#   docker compose up -d                          -> database, migrations, API
+#   docker compose run --rm api python -m app.infrastructure.seed -> start data
+#   docker compose run --rm --build tests         -> integration tests
 # Values come from .env (copy .env.example). Every port is bound to 127.0.0.1
 # only, so nothing is reachable from the network.
 # The fake payment provider (PB-08) and maintenance job (PB-12) are added
@@ -25,6 +26,18 @@ services:
       timeout: 3s
       retries: 30
 
+  # Brings the database to the latest version and stops. The API starts only
+  # after that, as in Azure (technical design §14).
+  migrate:
+    build: ./backend
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    environment:
+      APP_ENV: local
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      db:
+        condition: service_healthy
+
   api:
     build: ./backend
     environment:
@@ -35,6 +48,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   db-test:
     profiles: ["test"]
@@ -53,6 +68,23 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # Integration tests run in Linux, as in CI and Azure: Windows Smart App Control
+  # blocks the unsigned DLLs of the PostgreSQL driver (PB-04).
+  tests:
+    profiles: ["test"]
+    build:
+      context: ./backend
+      target: test
+    environment:
+      APP_ENV: test
+      DATABASE_URL: &test-url postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db-test:5432/${POSTGRES_TEST_DB:-studio_noa_test}
+      TEST_DATABASE_URL: *test-url
+    volumes:
+      - ./backend:/srv
+    depends_on:
+      db-test:
+        condition: service_healthy
 
 volumes:
   db-data:

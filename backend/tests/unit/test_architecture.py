@@ -11,7 +11,7 @@ import pytest
 
 APP_DIR = Path(__file__).resolve().parents[2] / "app"
 
-FRAMEWORKS = {"fastapi", "starlette", "sqlalchemy", "alembic", "pydantic", "httpx"}
+FRAMEWORKS = {"fastapi", "starlette", "sqlalchemy", "alembic", "psycopg", "pydantic", "httpx"}
 
 FORBIDDEN = {
     # The domain is pure Python: no frameworks, no other layer of the app.
@@ -22,6 +22,7 @@ FORBIDDEN = {
         "starlette",
         "sqlalchemy",
         "alembic",
+        "psycopg",
         "app.api",
         "app.infrastructure",
     },

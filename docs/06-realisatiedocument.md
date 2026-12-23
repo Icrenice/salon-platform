@@ -2,9 +2,9 @@
 
 Studio Noa (werknaam) — boekings- en verkoopplatform
 Gemaakt door: Eric
-Versienummer: 0.4
-Datum: 19-12-2026
-Status: in opbouw; wordt per afgerond backlog-item aangevuld (bijgewerkt t/m PB-20, eerste deel)
+Versienummer: 0.5
+Datum: 23-12-2026
+Status: in opbouw; wordt per afgerond backlog-item aangevuld (bijgewerkt t/m PB-04)
 
 ## Inhoudsopgave
 
@@ -37,15 +37,18 @@ De backend staat in `backend/`. Het startpunt van de API is `backend/app/main.py
 | Versiebeheer | Git; per backlog-item een eigen branch (`feat/pb-nn-…`); `.gitattributes` zet regeleindes op LF |
 | Containers | Docker Engine 29.7.2, Docker Compose v5.4.0 (Docker Desktop) |
 
-### Gebruikte stack (tot en met PB-20)
+### Gebruikte stack (tot en met PB-04)
 
-De tabel toont alleen wat nu daadwerkelijk is geïnstalleerd en gebruikt. Onderdelen uit het ontwerp die nog niet zijn gebouwd (databasetoegang, frontend, nep-provider) komen erbij zodra hun backlog-item klaar is.
+De tabel toont alleen wat nu daadwerkelijk is geïnstalleerd en gebruikt. Onderdelen uit het ontwerp die nog niet zijn gebouwd (frontend, nep-provider) komen erbij zodra hun backlog-item klaar is.
 
 | Onderdeel | Pakket en versie | Doel |
 |---|---|---|
 | Webframework | `fastapi==0.168.3` (met Starlette 1.10.0 en Pydantic 2.14.4 als afhankelijkheden) | API; nu alleen het lege applicatieobject |
 | Tijdzonedatabase | `tzdata==2026.6` | Europe/Amsterdam inclusief zomertijd (U4); Windows heeft geen ingebouwde tijdzonedatabase |
 | ASGI-server | `uvicorn==0.58.0` | Draait de FastAPI-app in de container (vergelijkbaar met `node server.js`) |
+| Databasetoegang | `sqlalchemy==2.1.10` | Tabellen en queries in Python (vergelijkbaar met Prisma of Drizzle) |
+| Migraties | `alembic==1.20.1` | Schemawijzigingen als genummerde stappen (vergelijkbaar met Prisma Migrate) |
+| Databasedriver | `psycopg[binary]==3.3.11` | Verbinding met PostgreSQL (vergelijkbaar met `pg`) |
 | Lock-bestand | `pip-tools==7.7.0` (alleen ontwikkeling) | Maakt `requirements.lock` met hashes (vergelijkbaar met `package-lock.json`) |
 | Testen | `pytest==9.2.0` | Unittests |
 | Codestijl | `ruff==0.17.8` (alleen ontwikkeling) | Lint en opmaak (vergelijkbaar met ESLint en Prettier) |
@@ -53,7 +56,7 @@ De tabel toont alleen wat nu daadwerkelijk is geïnstalleerd en gebruikt. Onderd
 | CI | GitHub Actions: `actions/checkout` v7.0.1, `actions/setup-python` v7.1.0 | Automatische controles per pull request |
 | Container-images | `python:3.14.8-slim`, `postgres:16.15` | API-image en database, met vaste versie |
 
-Alle directe afhankelijkheden staan met een exacte versie in één bestand: [backend/pyproject.toml](../backend/pyproject.toml). De versies zijn de actuele versies op 18-12-2026, vastgesteld door ze in een lege omgeving te installeren. Sinds PB-03 legt [backend/requirements.lock](../backend/requirements.lock) daarnaast alle 15 runtimepakketten vast, inclusief de onderliggende, met een hash per bestand. De Docker-image installeert uitsluitend uit dit lock-bestand (`--require-hashes`). Opnieuw genereren na een versiewijziging, vanuit `backend/`:
+Alle directe afhankelijkheden staan met een exacte versie in één bestand: [backend/pyproject.toml](../backend/pyproject.toml). De versies zijn de actuele versies op 18-12-2026, vastgesteld door ze in een lege omgeving te installeren. Sinds PB-03 legt [backend/requirements.lock](../backend/requirements.lock) daarnaast alle (sinds PB-04: 21) runtimepakketten vast, inclusief de onderliggende, met een hash per bestand. De Docker-image installeert uitsluitend uit dit lock-bestand (`--require-hashes`). Opnieuw genereren na een versiewijziging, vanuit `backend/`:
 
 ```powershell
 .venv\Scripts\python -m piptools compile --generate-hashes --strip-extras -o requirements.lock pyproject.toml
@@ -72,7 +75,7 @@ python -m venv .venv
 ```
 
 ```powershell
-.venv\Scripts\python -m pytest
+.venv\Scripts\python -m pytest tests/unit
 ```
 
 Vanuit de projectroot werkt ook het commando uit het testplan:
@@ -95,6 +98,30 @@ Vanuit `backend/`:
 
 ```powershell
 .venv\Scripts\python -m mypy
+```
+
+### Integratietests en migraties (PB-04)
+
+Alles wat de database gebruikt, draait in Docker (zie A9). Vanuit de projectroot, alle integratietests:
+
+```powershell
+docker compose run --rm --build tests
+```
+
+Startgegevens laden in de ontwikkeldatabase (alleen als je dit zelf uitvoert):
+
+```powershell
+docker compose run --rm api python -m app.infrastructure.seed
+```
+
+Een nieuwe migratie maken na een wijziging in `tables.py`: eerst de testdatabase bijwerken, dan het verschil laten genereren. Lees het resultaat altijd na.
+
+```powershell
+docker compose run --rm tests python -m alembic upgrade head
+```
+
+```powershell
+docker compose run --rm tests python -m alembic revision --autogenerate --rev-id 0002 -m "omschrijving"
 ```
 
 ### Lokale stack starten (PB-03)
@@ -129,10 +156,12 @@ docker compose down
 .github/workflows/ci.yml        # controles per pull request
 .env.example                    # voorbeeldconfiguratie zonder echte secrets
 .gitattributes                  # LF-regeleindes, ook op Windows
-docker-compose.yml              # db, api en (profiel test) db-test
+docker-compose.yml              # db, migrate, api en (profiel test) db-test en tests
 backend/
 ├── Dockerfile                  # API-image: python:3.14.8-slim, niet als root
 ├── .dockerignore               # houdt .venv, tests en .env buiten de image
+├── alembic.ini                 # instellingen voor migraties, zonder wachtwoord
+├── migrations/                 # env.py en versions/0001_initial_schema.py
 ├── requirements.lock           # alle runtimepakketten met hashes
 ├── pyproject.toml              # afhankelijkheden (exact gepind) en pytest-instellingen
 ├── app/
@@ -141,11 +170,16 @@ backend/
 │   ├── application/
 │   │   └── ports.py            # Clock-interface
 │   ├── domain/
-│   │   └── policy.py           # BookingPolicy: getallen uit de bedrijfsregels
+│   │   ├── policy.py           # BookingPolicy: getallen uit de bedrijfsregels
+│   │   └── status.py           # statuswaarden van afspraak en betaling
 │   └── infrastructure/
 │       ├── clock.py            # SystemClock en FixedClock
+│       ├── database.py         # verbinding met PostgreSQL
+│       ├── seed.py             # startgegevens, alleen via een commando
+│       ├── tables.py           # de negen tabellen
 │       └── settings.py         # Settings: configuratie uit omgevingsvariabelen
 └── tests/
+    ├── integration/            # tegen een echte PostgreSQL (IT-01, IT-02, seed)
     └── unit/
         ├── test_architecture.py  # UT-16: lagen hangen alleen naar binnen af
         ├── test_policy.py
@@ -206,14 +240,26 @@ De [Dockerfile](../backend/Dockerfile) installeert eerst de pakketten uit `requi
 
 Alle waarden komen uit `.env`. Ontbreekt een verplichte waarde, dan weigert Compose te starten met de melding welke waarde ontbreekt (`${POSTGRES_PASSWORD:?…}`). De poorten zijn instelbaar, omdat andere lokale projecten dezelfde standaardpoorten kunnen gebruiken.
 
+### Databaseschema: `tables.py` en `migrations/`
+
+[tables.py](../backend/app/infrastructure/tables.py) beschrijft de negen tabellen uit technisch ontwerp §5 als Python-klassen. De database zelf verandert alleen via een migratie. Migratie `0001` is door Alembic gegenereerd uit de klassen en daarna nagelezen.
+
+| Onderdeel | Taak |
+|---|---|
+| `appointment_no_overlap` | Weigert twee actieve afspraken die elkaar of elkaars buffer overlappen (BR12) |
+| Service `migrate` in Compose | Brengt de database naar de nieuwste versie en stopt; de API start pas daarna |
+| `seed.py` | Vult diensten en werktijden, alleen in lege tabellen en alleen op commando |
+
+De regel tegen dubbele boekingen staat dus in de database en niet alleen in de code. Hij geldt daardoor ook bij een programmeerfout of bij meerdere API-instanties (OD1).
+
 ### CI: `ci.yml`
 
 [ci.yml](../.github/workflows/ci.yml) draait bij elke pull request en bij elke wijziging op `main`. De twee jobs lopen tegelijk:
 
 | Job | Stappen | Wat het voorkomt |
 |---|---|---|
-| Backend checks | lint, opmaak, typecontrole, unittests | Fouten in de code of een stil gewijzigde bedrijfsregel |
-| Docker stack | image bouwen, database en API starten, API opvragen | "Werkt op mijn laptop": een image die niet bouwt of niet start |
+| Backend checks | lint, opmaak, typecontrole, unittests, integratietests met een lege PostgreSQL | Fouten in de code of een stil gewijzigde bedrijfsregel |
+| Docker stack | image bouwen, database, migratie en API starten, API opvragen, startgegevens laden | "Werkt op mijn laptop": een image die niet bouwt of niet start |
 
 De jobs draaien op een schone Linux-machine met dezelfde Python-versie als de Dockerfile. De workflow heeft alleen leesrechten. Externe actions zijn vastgezet op een commit in plaats van een versienaam, omdat een versienaam later naar andere code kan wijzen.
 
@@ -260,8 +306,20 @@ De kern van het ontwerp is behouden: vier lagen met afhankelijkheden die alleen 
 ### A7 — CI groeit mee met de code
 
 **Ontworpen:** lint, typecontrole, unittests, integratietests met PostgreSQL, frontendtests en build, en Terraform-controles (technisch ontwerp §14).
-**Gerealiseerd:** lint, opmaak, typecontrole en unittests van de backend, plus een extra job die de Docker-stack start.
-**Waarom:** PB-20 is naar voren gehaald, zodat elke volgende wijziging direct wordt getest. Code voor de andere controles bestaat nog niet. De integratietests komen in PB-04, de frontend in PB-05 en Terraform in PB-21. De stackcontrole is toegevoegd omdat een image kan falen terwijl alle unittests slagen.
+**Gerealiseerd:** lint, opmaak, typecontrole, unittests en (sinds PB-04) integratietests van de backend, plus een extra job die de Docker-stack start.
+**Waarom:** PB-20 is naar voren gehaald, zodat elke volgende wijziging direct wordt getest. Code voor de andere controles bestaat nog niet. De integratietests zijn toegevoegd in PB-04; de frontend komt in PB-05 en Terraform in PB-21. De stackcontrole is toegevoegd omdat een image kan falen terwijl alle unittests slagen.
+
+### A8 — Extra controles in de database
+
+**Ontworpen:** de constraints uit de tabel in technisch ontwerp §5.
+**Gerealiseerd:** alle ontworpen constraints, plus: alleen bekende statussen, een HELD-afspraak heeft altijd `held_until`, de aanbetaling is niet hoger dan het totaal, bedragen en duur zijn niet negatief of nul, en `weekday` loopt van 1 (maandag) tot en met 7.
+**Waarom:** deze fouten zijn nooit geldig en de controle kost niets. Zonder `held_until` zou een reservering een tijdslot voor altijd bezet houden (BR7). `refund.status` heeft nog geen controle, omdat het ontwerp de waarden niet noemt; dat volgt in PB-14.
+
+### A9 — Integratietests draaien in Docker
+
+**Ontworpen:** een testdatabase in Docker; waar de tests zelf draaien, is niet vastgelegd (testplan §3).
+**Gerealiseerd:** ook de tests draaien in een Linux-container (service `tests`).
+**Waarom:** Smart App Control in Windows blokkeert de niet-ondertekende DLL's van `psycopg`. Die beveiliging blijft aan. Linux is bovendien de omgeving van de CI en Azure. Unittests, lint en typecontrole draaien wel op Windows.
 
 ### Samenvattende vergelijking
 
@@ -275,7 +333,8 @@ De kern van het ontwerp is behouden: vier lagen met afhankelijkheden die alleen 
 | Exact gepinde afhankelijkheden | Directe afhankelijkheden in `pyproject.toml`; alle runtimepakketten met hashes in `requirements.lock` | Kern behouden (A4, opgelost in PB-03) |
 | Compose met db, api, maintenance en fake-provider | db, api en db-test | Nog niet gerealiseerd voor maintenance en fake-provider (A5) |
 | PostgreSQL 16 | `postgres:16.15`, exacte versie | Kern behouden (A6) |
-| Pipeline bij pull request | Backend en Docker-stack; overige controles volgen | Nog niet volledig gerealiseerd (A7) |
+| Datamodel (§5) | Negen tabellen via migratie `0001` | Kern behouden, met extra controles (A8) |
+| Pipeline bij pull request | Backend, integratietests en Docker-stack; overige controles volgen | Nog niet volledig gerealiseerd (A7) |
 
 Geen van de afwijkingen raakt een requirement of bedrijfsregel.
 
@@ -353,7 +412,30 @@ De commando's uit de workflow zijn lokaal uitgevoerd in een schone Linux-contain
 
 De uitslagen van de controles en de regel zijn uitgelezen via de openbare API van GitHub. De blokkade is door Eric waargenomen in de pull request zelf; de API gaf zonder inloggen de status `unstable` en niet `blocked`.
 
-**Nog niet aangetoond (PB-20):** integratietests, frontendtests en build in de CI (zie A7).
+**Nog niet aangetoond (PB-20):** frontendtests en build in de CI (zie A7).
+
+### Verificatie PB-04 (23-12-2026)
+
+De integratietests draaien met `docker compose run --rm --build tests` tegen PostgreSQL 16.15: 61 geslaagd. De 38 unittests, lint en typecontrole slagen eveneens.
+
+| Test | Wat het aantoont | Koppeling |
+|---|---|---|
+| `test_migrations.py` | Lege database naar het volledige schema; migratie en klassen zijn gelijk; terugdraaien en opnieuw uitvoeren werkt | IT-01 |
+| `test_constraints.py` | Overlap wordt geweigerd bij elke combinatie van HELD en CONFIRMED, ook bij een andere duur en binnen de buffer; aansluitende afspraken mogen; andere statussen geven het slot vrij | IT-02, S5, BR12, V1 |
+| `test_seed.py` | Migraties laden geen gegevens; de seed klopt met de persona en overschrijft geen wijzigingen | PB-04 |
+
+Daarna zijn in een wegwerpkopie bewust fouten aangebracht, om te controleren dat de tests ze vinden.
+
+| Aangebrachte fout | Resultaat |
+|---|---|
+| HELD telt niet mee in de overlapregel | 18 tests falen |
+| Buffer vergeten (`ends_at` in plaats van `blocked_until`) | 4 tests falen |
+| Eindtijd telt mee (`[]` in plaats van `[)`) | 2 tests falen |
+| Extra kolom in een klasse, zonder migratie | 1 test faalt |
+
+De volledige stack is gestart in een apart Compose-project: de migratie draaide vóór de API, er stonden 0 diensten in de database, en na het seedcommando 6 diensten en 5 werkdagen. Een tweede keer uitvoeren voegde niets toe.
+
+**Nog niet aangetoond (PB-04):** de integratietests in de CI op GitHub, echte gelijktijdige verbindingen (IT-03, PB-07) en het schema op Azure (fase 5).
 
 ## 7. Voortgang per backlog-item
 
@@ -363,6 +445,14 @@ De uitslagen van de controles en de regel zijn uitgelezen via de openbare API va
 | PB-02 Backend-skelet met lagen | VERIFIED (lokaal) | `feat/pb-02-backend-skelet` | 29 tests geslaagd; zie §6 |
 | PB-03 Lokale stack met Docker Compose | VERIFIED (lokaal) | `feat/pb-03-docker-compose` | 38 tests geslaagd en stackcontroles; zie §6 |
 | PB-20 CI met GitHub Actions | VERIFIED (eerste deel) | `feat/pb-20-ci` | CI geslaagd op GitHub en foutproef geblokkeerd; overige controles volgen; zie §6 |
+| PB-04 Databaseschema met migraties | VERIFIED (lokaal) | `feat/pb-04-database-schema` | 61 integratietests en foutproef; zie §6 |
+
+**Acceptatiecriteria PB-04:**
+
+- alle tabellen, unieke sleutels en controles uit technisch ontwerp §5 bestaan: voldaan (IT-01);
+- de exclusion constraint `appointment_no_overlap` bestaat: voldaan;
+- overlappende HELD- en CONFIRMED-afspraken worden geweigerd en aansluitende geaccepteerd: voldaan (IT-02);
+- startgegevens worden alleen met een expliciet commando geladen: voldaan.
 
 **Acceptatiecriteria PB-20:**
 

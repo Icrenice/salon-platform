@@ -2,6 +2,45 @@
 
 Doorlopend beslis- en bewijsrecord voor dit project. Nieuwste bovenaan. Oudere items worden nooit vervangen of verwijderd.
 
+## 2026-12-23 — Leermomenten PB-20 en PB-04
+
+**Context:** vragenronde over de code van PB-04, plus de oefenvraag uit PB-20. Relatie tot eerdere bevindingen: vervolg op "leermomenten PB-02 en PB-03". De laatste kolom zegt wie het antwoord gaf.
+
+| Vraag | Antwoord | Hoe het ging |
+|---|---|---|
+| Afspraak 10:00–11:00: mag een andere om 11:00? | Nee. Door de buffer is het blok bezet tot 11:15 (`blocked_until`) | Zelf goed beantwoord, met de juiste reden |
+| En om 11:15? | Ja, die sluit aan. In `[)` telt het eindpunt niet mee; met `[]` zou de database hem weigeren | Zelf goed beantwoord, met de juiste reden |
+| Biedt de site 11:15 dan ook aan? | Nee, de eerste tijd is 11:30: afspraken starten op hele en halve uren (BR4). De database bewaakt wat nooit mag; de Python-code bepaalt wat wordt aangeboden | Uitgelegd |
+| Bestaat een nieuwe kolom in `tables.py` meteen in de database? | Nee, pas na een migratie. In de CI faalt `test_migrations_match_the_table_classes` (in Node: `schema.prisma` wijzigen zonder `prisma migrate`) | Uitgelegd, nog niet zelf beantwoord |
+| Wat gaat er mis als alleen Python controleert of een slot vrij is? | Twee klanten kunnen allebei "vrij" zien voordat een van beiden opslaat, en dan boeken ze allebei (race condition). De database controleert bij het opslaan zelf en weigert de tweede | Uitgelegd, nog niet zelf beantwoord |
+| Waarom de hele Docker-stack in de CI, als alle unittests slagen? | Unittests draaien zonder Docker. Een ontbrekend bestand in de image of een fout in Compose zien ze niet | Uitgelegd, nog niet zelf beantwoord |
+
+**In één zin:** de database is het laatste vangnet, de code bepaalt het aanbod, en een schemawijziging telt pas na een migratie.
+
+**Nog eens herhalen:** gelijktijdig boeken bij PB-07 (IT-03), migraties bij de eerstvolgende schemawijziging, en Docker-lagen (nog open sinds PB-03).
+
+## 2026-12-23 — PB-04 gebouwd: databaseschema met migraties
+
+**Context:** branch `feat/pb-04-database-schema`, vanaf `main`. Relatie tot eerdere bevindingen: werkt spike 01 (exclusion constraint) uit in het echte schema en vult de CI uit PB-20 aan met integratietests.
+
+**Beslisrecord — psycopg als databasedriver, tests in Docker:**
+
+- Gekozen: `psycopg` 3, met alle databasecode in Linux-containers. Alternatieven: `pg8000` (volledig Python, werkt direct op Windows, maar minder gebruikt en met een andere foutafhandeling) of Smart App Control uitzetten (afgewezen: verzwakt de beveiliging van de hele laptop).
+- Voordeel: zelfde omgeving als CI en Azure. Nadeel: integratietests vragen een draaiende Docker.
+- Licentie: psycopg is LGPL-3.0; SQLAlchemy en Alembic zijn MIT. Alle drie gratis.
+- Meting: 61 integratietests in ongeveer 1 seconde, exclusief het starten van de container. Bewijsstatus: VERIFIED (lokaal).
+
+**Bevindingen:**
+
+- Smart App Control blokkeert niet-ondertekende DLL's in Python-pakketten. De melding is `DLL load failed ... An Application Control policy has blocked this file`; het logboek CodeIntegrity noemt het bestand.
+- Docker Desktop startte niet door achtergebleven socketbestanden in `%LOCALAPPDATA%\Docker\run`. Kies in dat foutvenster nooit "Reset to factory defaults": dat wist alle containers en databases.
+- Alembic vergelijkt geen CHECK- en exclusion constraints. Een test die alleen op die vergelijking vertrouwt, mist dus een vergeten overlapregel. Daarom controleren de tests de namen in PostgreSQL zelf, en ook het gedrag.
+- Een test op een geweigerde rij controleert de naam van de constraint. Anders slaagt hij ook als de rij om een heel andere reden wordt geweigerd.
+
+**Open:** integratietests in de CI op GitHub, gelijktijdige verbindingen (PB-07), Azure (fase 5).
+
+Bewijsstatus: VERIFIED (lokaal).
+
 ## 2026-12-19 — PB-20 aangetoond op GitHub: rode CI blokkeert samenvoegen
 
 **Relatie tot eerdere bevinding:** vult de entry "PB-20 gebouwd (eerste deel)" hieronder aan; de open punten "run op GitHub" en "blokkeren van samenvoegen" zijn hiermee afgerond.
